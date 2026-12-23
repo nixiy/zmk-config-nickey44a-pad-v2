@@ -1,0 +1,5 @@
+config SHIELD_NICKEY44A_R
+    def_bool $(shields_list_contains,nickey44a_r)
+
+config SHIELD_NICKEY44A_L
+    def_bool $(shields_list_contains,nickey44a_l)
