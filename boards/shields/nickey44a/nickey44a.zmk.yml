@@ -1,6 +1,6 @@
 file_format: "1"
 id: nickey44a-pad
-name: Nickey44A-PAD
+name: Nickey44A-PAD-V2
 type: shield
 url: https://github.com/nixiy/zmk-config-nickey44a
 requires: [seeeduino_xiao_ble]
