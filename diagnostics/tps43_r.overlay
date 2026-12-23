@@ -1,0 +1,6 @@
+/* Right J9, pins 1 and 2. Keep the normal sleep state unchanged. */
+&nickey44a_tps43_i2c0_default {
+    group1 {
+        bias-pull-up;
+    };
+};

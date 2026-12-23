@@ -2,18 +2,43 @@
 
 右central／左peripheral。左右とも以下の配線・アドレスを使用する。
 
-| 信号・設定 | 左手のTPS43 | 右手のTPS43 |
-|---|---|---|
-| SDA | P0.09 | P0.09 |
-| SCL | P1.01 | P1.01 |
-| RDY | P0.15 | P0.15 |
-| NRST | P0.19 | P0.19 |
-| I2Cアドレス | `0x74` | `0x74` |
+| J9 (TPS43) | 信号 | U2 (XIAO nRF52840 Plus) | GPIO |
+|---|---|---|---|
+| 1 | SDA | 18 / D14 | P0.09 (NFC1) |
+| 2 | SCL | 17 / D13 | P1.01 |
+| 3 | 3.3V | 12 / 3V3 | — |
+| 4 | GND | 13 / GND | — |
+| 5 | NRST | 16 / D12 | P0.19 |
+| 6 | RDY | 15 / D11 | P0.15 |
+
+v2 基板の TPS43 用コネクタは左右とも J9。J10 は別配線。
+I2C アドレスは両側とも 0x74。D14 は nfct-pins-as-gpios で GPIO として使用する。
+[Seeed 公式ピン表](https://wiki.seeedstudio.com/XIAO_BLE/)の Plus 版を参照。
 
 各MCUに独立したI2Cバスがあるため、アドレスは同じでよい。
 ピン配置は[`nickey44a_l.overlay`](../boards/shields/nickey44a/nickey44a_l.overlay)と
 [`nickey44a_r.overlay`](../boards/shields/nickey44a/nickey44a_r.overlay)の定義に合わせている。
 westのrevision、ZMK本体、Azoteqドライバーは変更しない。
+
+## v2 右側の動作確認
+
+[テスト用 UF2](../firmware/v2-test/) の nickey44a_r_usb_log_pullup.uf2 は
+通常版と同じピンを使い、動作中の SDA と SCL に内部プルアップを追加する。
+USB シリアルはログに使うため、この版では Studio を無効にしている。
+通常版に戻すには nickey44a_r.uf2 を書き込む。
+
+USB シリアルで起動ログを取得できた場合は、Device configuration error なら
+J9 の電源、SDA、SCL、NRST と FPC の接触を確認する。
+TPS43 driver successfully initialized と RDY interrupt configured が出ても
+動かなければ、J9 の 6 番から U2 の 15 番までの RDY の導通を確認する。
+起動後に接続すると初期化ログを取り逃がす場合がある。
+
+診断版の再ビルドでは通常の右側ビルドから Studio 用の snippet と
+CONFIG_ZMK_STUDIO=y を外し、次の CMake 引数を追加する。
+
+    -DSNIPPET=zmk-usb-logging
+    -DCONFIG_INPUT_LOG_LEVEL_INF=y
+    -DEXTRA_DTC_OVERLAY_FILE=<v2リポジトリの絶対パス>/diagnostics/tps43_r.overlay
 
 ## ジェスチャの割り当て
 

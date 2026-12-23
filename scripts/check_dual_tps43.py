@@ -58,28 +58,29 @@ def main():
     lt = left.label2node["left_tps43"]
     rt = right.label2node["tps43"]
     for dt, node in ((left, lt), (right, rt)):
+        assert enabled(dt.label2node["uicr"], "nfct-pins-as-gpios")
         assert node.props["reg"].to_nums() == [0x74]
         assert cells_of(node.props["rst-gpios"]) == [
-            dt.label2node["gpio0"].props["phandle"].to_num(), 16, 0]
+            dt.label2node["gpio0"].props["phandle"].to_num(), 19, 0]
         assert cells_of(node.props["rdy-gpios"]) == [
-            dt.label2node["gpio1"].props["phandle"].to_num(), 10, 0]
+            dt.label2node["gpio0"].props["phandle"].to_num(), 15, 0]
         assert enabled(node, "enable-power-management")
         for state in ("default", "sleep"):
             label = ("nickey44a_left_tps43_i2c0_" if dt is left
                      else "nickey44a_tps43_i2c0_") + state
             psels = dt.label2node[label].nodes["group1"].props["psels"].to_nums()
-            assert [v & 0x1ff for v in psels] == [9, 10]
-        # No other direct GPIO consumer or pinctrl group owns P0.16.
+            assert [v & 0x1ff for v in psels] == [9, 32 + 1]  # D14 SDA, D13 SCL
+        # No other direct GPIO consumer or pinctrl group owns P0.19 or P0.15.
         gpio0 = dt.label2node["gpio0"].props["phandle"].to_num()
         for candidate in dt.node_iter():
             for prop in candidate.props.values():
                 if prop.name == "gpios" or prop.name.endswith("-gpios"):
                     values = cells_of(prop)
                     for index in range(0, len(values), 3):
-                        if values[index:index + 2] == [gpio0, 16]:
-                            assert candidate is node and prop.name == "rst-gpios"
+                        if values[index:index + 2] in ([gpio0, 19], [gpio0, 15]):
+                            assert candidate is node and prop.name in ("rst-gpios", "rdy-gpios")
                 if prop.name == "psels":
-                    assert all(v & 0x1ff != 16 for v in prop.to_nums())
+                    assert all((v & 0x1ff) not in (19, 15) for v in prop.to_nums())
     assert enabled(lt, "press-and-hold") and not enabled(lt, "single-tap")
     assert not enabled(lt, "switch-xy")
     assert lt.props["hold-time"].to_num() == 1
