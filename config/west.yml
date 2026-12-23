@@ -19,5 +19,11 @@ manifest:
     - name: zmk_driver_azoteq
       remote: geeksville
       revision: 66d510249d139569a4060c35bd78c6a2159f83ed
+    - name: zmk-driver-kscan-4-direction-switch
+      url: https://github.com/sekigon-gonnoc/zmk-driver-kscan-4-direction-switch
+      revision: 2329edb80a589fdf4245b4edace0e9c1d3424b83
+    - name: zmk-driver-hires-dial
+      url: https://github.com/sekigon-gonnoc/zmk-driver-hires-dial
+      revision: 353a21964a2f6df1de128ca6e71ec63518729ab7
   self:
     path: config

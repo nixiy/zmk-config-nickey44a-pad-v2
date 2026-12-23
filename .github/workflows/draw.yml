@@ -6,6 +6,7 @@ on:
       - "config/*.keymap"
       - "config/*.dtsi"
       - "config/nickey44a.json"
+      - "keymap_drawer.config.yaml"
 jobs:
   draw:
     uses: caksoylar/keymap-drawer/.github/workflows/draw-zmk.yml@main

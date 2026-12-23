@@ -35,6 +35,11 @@
 };
 
 / {
+    left_dial: remote_dial {
+        compatible = "sekigon,remote-hires-dial";
+        counts-per-revolution = <NICKEY_DIAL_CPR>;
+    };
+
     split_inputs {
         #address-cells = <1>;
         #size-cells = <0>;
@@ -150,6 +155,39 @@
         switch-xy;
         invert-x;
     };
+};
+
+/* J10, same-side FFC: module pins 2..5 reach J10 pins 5..2.
+ * Connector at bottom left (90 degrees clockwise from the reference).
+ * Physical up closes both D17 and D19. D15/NFC2 uses the UICR setting above.
+ */
+/ {
+    nav_switch: nav_switch {
+        compatible = "zmk,kscan-4-direction-switch";
+        up-gpios = <&gpio1 3 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>,
+                   <&gpio1 7 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+        down-gpios = <&gpio1 5 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+        left-gpios = <&gpio1 7 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+        right-gpios = <&gpio1 3 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+        push-gpios = <&gpio0 10 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+        wakeup-source;
+    };
+
+    right_kscan: right_kscan {
+        compatible = "zmk,kscan-composite";
+        rows = <5>;
+        columns = <6>;
+        wakeup-source;
+        matrix { kscan = <&kscan0>; };
+        navigation {
+            kscan = <&nav_switch>;
+            row-offset = <4>;
+        };
+    };
+};
+
+&physical_layout0 {
+    kscan = <&right_kscan>;
 };
 
 &default_transform {

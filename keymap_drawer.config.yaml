@@ -1,0 +1,6 @@
+parse_config:
+  raw_binding_map:
+    "&kp C_AC_BACK": Back
+    "&kp C_AC_FORWARD": Fwd
+    "&mkp MCLK": Middle
+    "&hires_dial_radial_controller_button": {t: Dial, s: Radial}

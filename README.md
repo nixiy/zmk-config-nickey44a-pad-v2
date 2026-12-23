@@ -28,6 +28,28 @@ BOOTHでは、キット版と完成品を取り扱っています。
 
 ![Nickey44A Keymap](keymap-drawer/nickey44a.svg)
 
+### 左手の高分解能ダイヤル＋右手の4方向スイッチ（v2）
+
+[Radial Controller テスト用の左右のUF2](firmware/v2-dial-4way/)を両側に書き込み、右側を Windows に USB 接続してください。左手の[高分解能ダイヤル](https://github.com/sekigon-gonnoc/hires-dial-module)は左基板の J10 に同一面接点の6ピンFFCで接続します。モジュール側のコネクタは左下です。左右の TPS43 は J9 のままです。
+
+全レイヤーで回転と押し込みを Windows の Radial Controller として送信します。ダイヤルを長押しして円形メニューを開き、回して項目を選び、押して決定します。まず音量を選び、回転で音量が変わるか、短押しでミュートを切り替えられるか確認します。[選択できる操作](https://support.microsoft.com/ja-jp/surface/accessories/dial/meet-surface-dial)はアプリによって変わります。
+
+左側は I2C1（SDA D19、SCL D18、内部プルアップ）、MOTION D15、PUSH D17 を使用します。押し込みはキー位置49です。回転はセンサーイベントとして右側に転送します。[ドライバーの説明](https://github.com/sekigon-gonnoc/zmk-driver-hires-dial)によると、Bluetooth で使用する場合は再ペアリングが必要になることがあります。
+
+### 右手の4方向スイッチ（v2）
+
+右基板の J10 に[4方向スイッチモジュール](https://github.com/sekigon-gonnoc/4-direction-switch-module)を同一面接点の6ピンFFCで接続し、モジュール側コネクタを左下に配置する想定です。TPS43 は J9 に接続します。
+
+| 操作 | 初期割り当て | J10 で Low になるピン |
+|---|---|---|
+| 上 | Page Up | 2 と 4 |
+| 下 | Page Down | 3 |
+| 左 | ブラウザの戻る | 2 |
+| 右 | ブラウザの進む | 4 |
+| 押し込み | マウス中クリック | 5 |
+
+左ダイヤルを使わない場合は[4方向スイッチ用の左右のUF2](firmware/v2-4way/)を使用してください。DYA Studio と配列図では、1つのノブを十字形の5キーとして表示します。既存のキー番号はそのままで、追加位置は 44〜48（上・下・左・右・押し込み）です。レイヤー1〜3ではレイヤー0の割り当てを引き継ぎます。
+
 ---
 
 ## ⌨️ キーマップの変更方法 (Keymap Editor)
