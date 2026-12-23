@@ -1,0 +1,1 @@
+# zmk-config-nickey44a-pad-v2
