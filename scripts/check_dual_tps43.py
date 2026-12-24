@@ -99,7 +99,6 @@ def main():
     assert "device" not in rs.props
     listener = right.label2node["left_tps43_listener"]
     assert listener.props["device"].to_node() is rs
-    swipe = right.label2node["left_tps43_tab_swipe"]
     smooth = rc.get("CONFIG_ZMK_POINTING_SMOOTH_SCROLLING") == "y"
     assert smooth == (not args.legacy_scroll)
     assert "tps43_touch_inertia" not in right.label2node
@@ -110,15 +109,7 @@ def main():
     assert set(scaler.props["codes"].to_nums()) == {c["INPUT_REL_WHEEL"], c["INPUT_REL_HWHEEL"]}
     multiplier, divisor = (1, 5) if smooth else (1, 80)
     scale = [scaler.props["phandle"].to_num(), multiplier, divisor]
-    assert cells_of(listener.props["input-processors"]) == [swipe.props["phandle"].to_num(), *scale]
-    assert swipe.props["hwheel-code"].to_num() == c["INPUT_REL_DIAL"]
-    assert swipe.props["wheel-code"].to_num() == c["INPUT_REL_HWHEEL"]
-    assert swipe.props["touch-code"].to_num() == c["INPUT_BTN_TOUCH"]
-    assert swipe.props["threshold"].to_num() == 160
-    assert swipe.props["axis-ratio"].to_num() == 2
-    # Physical right swipe produces negative DIAL; encoded TAB with Ctrl / Ctrl+Shift.
-    assert swipe.props["left-keycode"].to_num() == 0x0107002b
-    assert swipe.props["right-keycode"].to_num() == 0x0307002b
+    assert cells_of(listener.props["input-processors"]) == scale
     right_swipe = right.label2node["tps43_touch_swipe"]
     assert right_swipe.props["threshold"].to_num() == 160
     assert cells_of(right.label2node["tps43_listener"].props["input-processors"]) == [

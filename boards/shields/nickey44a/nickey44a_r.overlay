@@ -56,21 +56,7 @@
     left_tps43_listener: left_tps43_listener {
         compatible = "zmk,input-listener";
         device = <&left_tps43_split>;
-        input-processors = <&left_tps43_tab_swipe>,
-                           <&zip_scroll_scaler 1 NICKEY_SCROLL_DIVISOR>;
-    };
-
-    left_tps43_tab_swipe: left_tps43_tab_swipe {
-        compatible = "zmk,input-processor-touch-swipe";
-        #input-processor-cells = <0>;
-        hwheel-code = <INPUT_REL_DIAL>;
-        wheel-code = <INPUT_REL_HWHEEL>;
-        touch-code = <INPUT_BTN_TOUCH>;
-        threshold = <NICKEY_SWIPE_THRESHOLD>;
-        axis-ratio = <2>;
-        /* Measured left pad: physical right swipe produces negative DIAL. */
-        left-keycode = <LC(TAB)>;
-        right-keycode = <LC(LS(TAB))>;
+        input-processors = <&zip_scroll_scaler 1 NICKEY_SCROLL_DIVISOR>;
     };
 
     tps43_orientation: tps43_orientation {

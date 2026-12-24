@@ -52,21 +52,19 @@ CONFIG_ZMK_STUDIO=y を外し、次の CMake 引数を追加する。
 | 1本指で長押し・保持 | 左ボタンを押したまま保持。指を離すと解除 | 長押しによる左ボタン保持なし |
 | 2本指でタップ | 中クリック | 右クリック |
 | 2本指で上下に動かす | 水平スクロール | 縦スクロール |
-| 2本指で左右にスワイプ | 左スワイプ：左のタブ／右スワイプ：右のタブ | 左スワイプ：進む／右スワイプ：戻る |
+| 2本指で左右にスワイプ | 無効 | 左スワイプ：進む／右スワイプ：戻る |
 | スクロール後に指を離す | 慣性処理なし | 慣性処理なし |
 | Layer 1で1本指移動 | - | Snipe（移動量を通常の2/3に抑える） |
-| Layer 1で2本指左右スワイプ | 左スワイプ：左のタブ／右スワイプ：右のタブ | 左スワイプ：左のタブ／右スワイプ：右のタブ |
+| Layer 1で2本指左右スワイプ | 無効 | 左スワイプ：左のタブ／右スワイプ：右のタブ |
 
 ドラッグは、右手で対象へカーソルを移動 → 左手で長押しして保持 →
 右手でカーソルを動かす → 左手の指を離してドロップ、の順で操作する。
 左手の指を動かしてもカーソル座標には影響しない。
 
-左手のタブ移動は、左スワイプで`Ctrl+Shift+Tab`、右スワイプで`Ctrl+Tab`を
-送信する。ブラウザにフォーカスがある状態で使用する。1回のタッチにつき
-最大1回切り替え、再度切り替えるには指を離してからスワイプする。
+左手の左右スワイプには操作を割り当てていない。上下操作による水平スクロールは有効。
 
-右手もLayer 1が有効な間は同じタブ移動に切り替える。スワイプ成立時の
-レイヤー状態で送信キーを選ぶ。1回のタッチでの発火状態はレイヤーを
+右手は Layer 1 で左スワイプに `Ctrl+Shift+Tab`、右スワイプに `Ctrl+Tab` を割り当てる。
+スワイプ成立時のレイヤー状態で送信キーを選ぶ。1回のタッチでの発火状態はレイヤーを
 切り替えても維持するため、指を離すまでは再発火しない。
 
 ## 入力処理の変更先
@@ -100,27 +98,22 @@ HID の分解能倍率が 16 のとき 80 カウントでホイール 1 ノッ�
 
 ```text
 左TPS43 → 左input-splitの標準processors → BLE split (reg=0)
-        → 右input-split proxy (reg=0) → 左専用input-listenerのtab swipe → scroll scaler → 共通HID
+        → 右input-split proxy (reg=0) → 左専用input-listener → scroll scaler → 共通HID
 右TPS43 → 右input-listener → Snipe（Layer 1）→ orientation → swipe → scroll scaler → 共通HID
 ```
 
-左のprocessor順序は次の通り。1〜4はBLE転送前、5〜6は右central側で行う。
+左のprocessor順序は次の通り。1〜4はBLE転送前、5は右central側で行う。
 
 | 順序 | Processor | 結果 |
 |---|---|---|
 | 1 | `zip_xy_scaler 0 1` | REL_X/Yを0化 |
-| 2 | `left_swipe_axis_mapper` | 元のREL_HWHEELをREL_DIALへ変換し、左右スワイプ用に保持 |
+| 2 | `left_swipe_axis_mapper` | 元のREL_HWHEELをHID出力対象外のREL_DIALに変換し、上下操作による水平スクロールと分離 |
 | 3 | `left_wheel_to_hwheel` | REL_WHEELをREL_HWHEELへ変換、値と符号は保持 |
 | 4 | `left_middle_click_mapper` | BTN_1をBTN_2へ変換、DOWN/UPは保持 |
-| 5 | `left_tps43_tab_swipe` | REL_DIALからタブ移動を判定し、この軸のスクロール出力を抑止。REL_HWHEELは水平スクロールとして通過 |
-| 6 | `zip_scroll_scaler` | 水平スクロール量を端数保持で縮小 |
+| 5 | `zip_scroll_scaler` | 水平スクロール量を端数保持で縮小 |
 
 左TPS43の`invert-scroll-y`でWHEELの符号を反転してからHWHEELへ変換する。
 上下スワイプによる水平スクロール方向は、初期のデュアルTPS43設定と逆になる。
-左右スワイプは`invert-scroll-x`で符号を反転する。判定閾値は左右とも生の移動量で160（旧設定の8相当）、
-左右方向の累積量が上下方向の総移動量の2倍以上の場合にタブを切り替える。
-実機では右スワイプが負のREL_DIALに対応するため、processorの
-`left-keycode`に`Ctrl+Tab`、`right-keycode`に`Ctrl+Shift+Tab`を割り当てる。
 
 BTN_0は変換しない。左はsingle-tapを有効にせず、press-and-hold、
 two-finger-tap、scrollのみ有効。現在の設定値は`hold-time = <1>`。
@@ -155,7 +148,7 @@ python scripts/check_dual_tps43.py `
 split reg/device/listener経路、central/peripheral、バッテリー・sleep・Studioの
 有効設定、processor順序。生成されたprocessorの設定値からイベント変換を
 モデル化し、負値を含むX/Y抑止、スワイプ軸と水平スクロール軸の分離、
-タブ移動のキー設定、WHEEL変換、BTN_1変換、BTN_0とsync保持、
+右手のタブ移動のキー設定、WHEEL変換、BTN_1変換、BTN_0とsync保持、
 左保持中の右タップを確認する。
 
 この検証は実際のC処理・BLE通信・TPS43のgesture判定・HIDタイミングを
@@ -183,8 +176,7 @@ Layer 1の右手タブ移動追加後も、右FWのビルドと自動確認はPA
 - 左手で保持したまま右手でドラッグでき、左手の指を離すとドロップできる。
   左手の指を少し動かしても座標に影響せず、右手を止めても保持が継続する。
 - 左手で保持中に右手でタップしても、左手の指を離すまで保持が残る。
-- 左手の右スワイプで右のタブ、左スワイプで左のタブへ移動し、1回のタッチで
-  複数回切り替わらない。上下操作の水平スクロールでタブが切り替わらない。
+- 左手の左右スワイプでタブが切り替わらず、上下操作で水平スクロールできる。
 - Layer 1では右手の右スワイプで右のタブ、左スワイプで左のタブへ移動する。
   通常レイヤーに戻すと進む／戻るへ戻り、Layer 1のSnipeと縦スクロールも動作する。
 - 左右のキー入力と両側のバッテリー取得が従来通りに動作する。
