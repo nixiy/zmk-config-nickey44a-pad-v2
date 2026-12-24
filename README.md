@@ -13,12 +13,12 @@
 - Choc v2スイッチ対応のロープロファイル設計
 - 単4電池で動作
 - ボトムからトッププレートまで6.5mmの薄型設計
-- 電池、キースイッチキャップ込で222gの軽量仕上げ
+- ジェスチャ使用可能なデュアルトラックパッドを採用
 
 BOOTHでは、キット版と完成品を取り扱っています。
 
-- [Nickey44A キット版](https://potamega.booth.pm/items/8744351)
-- [Nickey44A 完成品](https://potamega.booth.pm/items/8744204)
+- [Nickey44A-PAD キット版](https://potamega.booth.pm/items/8984294)
+- [Nickey44A-PAD 完成品](https://potamega.booth.pm/items/9020366)
 
 セットアップ、ファームウェアの書き込み、Bluetoothペアリングなどの詳しい手順は、[Nickey44A ビルドガイド](https://nixiy.github.io/nickey-docs/nickey44a/)を参照してください。
 
