@@ -5,6 +5,14 @@
 #include <dt-bindings/zmk/keys.h>
 #include <zephyr/dt-bindings/input/input-event-codes.h>
 
+/* 80 raw counts per notch: 16 HID substeps, or one legacy wheel step. */
+#ifndef NICKEY_SCROLL_DIVISOR
+#define NICKEY_SCROLL_DIVISOR 5
+#endif
+
+/* Swipe detection runs on raw samples (formerly 8 at 5% sensitivity). */
+#define NICKEY_SWIPE_THRESHOLD 160
+
 /*
  * TPS43 FPC breakout wiring:
  *   SDA = XIAO NFC1/P0.09
@@ -48,7 +56,8 @@
     left_tps43_listener: left_tps43_listener {
         compatible = "zmk,input-listener";
         device = <&left_tps43_split>;
-        input-processors = <&left_tps43_tab_swipe>;
+        input-processors = <&left_tps43_tab_swipe>,
+                           <&zip_scroll_scaler 1 NICKEY_SCROLL_DIVISOR>;
     };
 
     left_tps43_tab_swipe: left_tps43_tab_swipe {
@@ -57,7 +66,7 @@
         hwheel-code = <INPUT_REL_DIAL>;
         wheel-code = <INPUT_REL_HWHEEL>;
         touch-code = <INPUT_BTN_TOUCH>;
-        threshold = <8>;
+        threshold = <NICKEY_SWIPE_THRESHOLD>;
         axis-ratio = <2>;
         /* Measured left pad: physical right swipe produces negative DIAL. */
         left-keycode = <LC(TAB)>;
@@ -78,7 +87,7 @@
         hwheel-code = <INPUT_REL_HWHEEL>;
         wheel-code = <INPUT_REL_WHEEL>;
         touch-code = <INPUT_BTN_TOUCH>;
-        threshold = <8>;
+        threshold = <NICKEY_SWIPE_THRESHOLD>;
         axis-ratio = <2>;
         left-keycode = <C_AC_BACK>;
         right-keycode = <C_AC_FORWARD>;
@@ -88,19 +97,6 @@
         override-right-keycode = <LC(LS(TAB))>;
     };
 
-    tps43_touch_inertia: tps43_touch_inertia {
-        compatible = "zmk,input-processor-touch-inertia";
-        #input-processor-cells = <0>;
-        wheel-code = <INPUT_REL_WHEEL>;
-        touch-code = <INPUT_BTN_TOUCH>;
-        tick-ms = <10>;
-        decay-permille = <920>;
-        stop-threshold-q8 = <96>;
-        launch-threshold-q8 = <384>;
-        ema-new-permille = <250>;
-        cancel-scroll-inertia-on-ctrl;
-    };
-
     tps43_listener: tps43_listener {
         compatible = "zmk,input-listener";
         device = <&tps43>;
@@ -108,7 +104,8 @@
         input-processors = <&tps43_orientation (INPUT_TRANSFORM_XY_SWAP |
                                              INPUT_TRANSFORM_X_INVERT |
                                              INPUT_TRANSFORM_Y_INVERT)>,
-                           <&tps43_touch_swipe>, <&tps43_touch_inertia>;
+                           <&tps43_touch_swipe>,
+                           <&zip_scroll_scaler 1 NICKEY_SCROLL_DIVISOR>;
 
         snipe_layer {
             layers = <1>;
@@ -143,7 +140,8 @@
         filter-settings = <0x0B>;
         filter-dynamic-bottom = <5>;
         sensitivity = <100>;
-        scroll-sensitivity = <5>;
+        /* Keep raw deltas until the central can accumulate fractions. */
+        scroll-sensitivity = <100>;
         hold-time = <250>;
         enable-power-management;
         /* Controller settings used when the listener's correction was measured. */

@@ -98,7 +98,8 @@
         filter-settings = <0x0B>;
         filter-dynamic-bottom = <5>;
         sensitivity = <100>;
-        scroll-sensitivity = <5>;
+        /* Keep raw deltas until the central can accumulate fractions. */
+        scroll-sensitivity = <100>;
         hold-time = <1>;
         enable-power-management;
         /* Keep physical vertical motion on WHEEL: no controller XY swap. */

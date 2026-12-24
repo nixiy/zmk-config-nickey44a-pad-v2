@@ -19,5 +19,8 @@ manifest:
     - name: zmk_driver_azoteq
       remote: geeksville
       revision: 66d510249d139569a4060c35bd78c6a2159f83ed
+    - name: zmk-input-processor-nickey
+      url: https://github.com/nixiy/zmk-input-processor-nickey
+      revision: 30ad7b260fe760964577a9d8201963f3dc102316
   self:
     path: config

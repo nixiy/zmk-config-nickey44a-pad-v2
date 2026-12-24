@@ -53,7 +53,7 @@ CONFIG_ZMK_STUDIO=y を外し、次の CMake 引数を追加する。
 | 2本指でタップ | 中クリック | 右クリック |
 | 2本指で上下に動かす | 水平スクロール | 縦スクロール |
 | 2本指で左右にスワイプ | 左スワイプ：左のタブ／右スワイプ：右のタブ | 左スワイプ：進む／右スワイプ：戻る |
-| 縦スクロール後に指を離す | 慣性処理なし | 慣性スクロール |
+| スクロール後に指を離す | 慣性処理なし | 慣性処理なし |
 | Layer 1で1本指移動 | - | Snipe（移動量を通常の2/3に抑える） |
 | Layer 1で2本指左右スワイプ | 左スワイプ：左のタブ／右スワイプ：右のタブ | 左スワイプ：左のタブ／右スワイプ：右のタブ |
 
@@ -69,15 +69,42 @@ CONFIG_ZMK_STUDIO=y を外し、次の CMake 引数を追加する。
 レイヤー状態で送信キーを選ぶ。1回のタッチでの発火状態はレイヤーを
 切り替えても維持するため、指を離すまでは再発火しない。
 
+## 入力処理の変更先
+
+- [zmk-input-processor-nickey](https://github.com/nixiy/zmk-input-processor-nickey) にスワイプ判定、任意の慣性処理、各 Devicetree バインディングをまとめている。v2 ではスワイプだけを有効にする。
+- 左右の overlay で配線、座標の向き、スワイプの閾値とキー割り当て、ZMK 標準のスクロール倍率を指定する。センサーの読み取りは `zmk_driver_azoteq` が担当する。
+- モジュール更新時は `config/west.yml` の `revision` を更新し、ローカルではそのマニフェストを使うワークスペースで `west update zmk-input-processor-nickey` を実行して再ビルドする。以前の同梱版と重複して登録しない。
+
+## スクロールの調整
+
+[スクロール補正版](../firmware/v2-scroll/) の左用 `nickey44a_scroll_l.uf2` と右用
+`nickey44a_scroll_r.uf2` をセットで書き込む。旧版とは左右間で送る値の単位が異なる。
+右の縦スクロールと左の水平スクロールの両方で、指を離した後に慣性を加えない。
+
+TPS43 の `scroll-sensitivity` を左右とも 100 にし、従来の 5% 変換で
+サンプルごとに切り捨てていた小さな動きを右側へ渡す。スワイプ判定後に
+`zip_scroll_scaler` で端数を繰り越す。高分解能版は 5 カウントで 1 単位を出力し、
+HID の分解能倍率が 16 のとき 80 カウントでホイール 1 ノッチ相当になる。
+旧設定の公称 20 カウントに対して移動量は約 25% だが、アプリや指の速度で体感は変わる。
+
+速すぎる場合やホストが高分解能に対応しない場合は、右だけ
+`nickey44a_scroll_legacy_r.uf2` に交換する。互換版は 80 カウントで通常の
+ホイール 1 単位を出力する。右の通常ビルドに次の CMake 引数を加えて生成する。
+
+    -DCONFIG_ZMK_POINTING_SMOOTH_SCROLLING=n
+    -DDTS_EXTRA_CPPFLAGS=-DNICKEY_SCROLL_DIVISOR=80
+
+互換版の検証には `scripts/check_dual_tps43.py` に `--legacy-scroll` を追加する。
+
 ## イベント経路
 
 ```text
 左TPS43 → 左input-splitの標準processors → BLE split (reg=0)
-        → 右input-split proxy (reg=0) → 左専用input-listenerのtab swipe → 共通HID
-右TPS43 → 既存の右input-listener → 既存orientation/swipe/inertia/Snipe → 共通HID
+        → 右input-split proxy (reg=0) → 左専用input-listenerのtab swipe → scroll scaler → 共通HID
+右TPS43 → 右input-listener → Snipe（Layer 1）→ orientation → swipe → scroll scaler → 共通HID
 ```
 
-左のprocessor順序は次の通り。1〜4はBLE転送前、5は右central側で行う。
+左のprocessor順序は次の通り。1〜4はBLE転送前、5〜6は右central側で行う。
 
 | 順序 | Processor | 結果 |
 |---|---|---|
@@ -86,10 +113,11 @@ CONFIG_ZMK_STUDIO=y を外し、次の CMake 引数を追加する。
 | 3 | `left_wheel_to_hwheel` | REL_WHEELをREL_HWHEELへ変換、値と符号は保持 |
 | 4 | `left_middle_click_mapper` | BTN_1をBTN_2へ変換、DOWN/UPは保持 |
 | 5 | `left_tps43_tab_swipe` | REL_DIALからタブ移動を判定し、この軸のスクロール出力を抑止。REL_HWHEELは水平スクロールとして通過 |
+| 6 | `zip_scroll_scaler` | 水平スクロール量を端数保持で縮小 |
 
 左TPS43の`invert-scroll-y`でWHEELの符号を反転してからHWHEELへ変換する。
 上下スワイプによる水平スクロール方向は、初期のデュアルTPS43設定と逆になる。
-左右スワイプは`invert-scroll-x`で符号を反転する。判定閾値は8、
+左右スワイプは`invert-scroll-x`で符号を反転する。判定閾値は左右とも生の移動量で160（旧設定の8相当）、
 左右方向の累積量が上下方向の総移動量の2倍以上の場合にタブを切り替える。
 実機では右スワイプが負のREL_DIALに対応するため、processorの
 `left-keycode`に`Ctrl+Tab`、`right-keycode`に`Ctrl+Shift+Tab`を割り当てる。
@@ -106,7 +134,7 @@ invert-xは維持する。左に追加のorientation processorはない。
 上下・左右判定は実機で確認する。
 
 右TPS43はpress-and-holdを無効にし、Layer 1で左右スワイプをタブ移動へ切り替える。
-通常レイヤーのスワイプ、タップ、スクロール、inertia、orientation、
+通常レイヤーのスワイプ、タップ、orientation、
 Layer 1 Snipe、感度、電源管理、RST/RDYは維持。
 固定ZMKのHIDはボタン押下をカウントするため、右の移動イベントは左の
 BTN_0保持を解除しない。左保持中の右タップも、タップ終了後に左の押下が残る。

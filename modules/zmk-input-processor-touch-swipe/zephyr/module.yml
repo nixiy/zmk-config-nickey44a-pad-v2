@@ -1,6 +1,0 @@
-name: zmk-input-processor-touch-swipe
-build:
-  cmake: .
-  kconfig: Kconfig
-  settings:
-    dts_root: .

@@ -16,6 +16,8 @@ def main():
     parser.add_argument("--zephyr-base", required=True, type=Path)
     parser.add_argument("--left-build", required=True, type=Path)
     parser.add_argument("--right-build", required=True, type=Path)
+    parser.add_argument("--legacy-scroll", action="store_true",
+                        help="Check the standard-resolution right firmware")
     args = parser.parse_args()
     sys.path.insert(0, str(args.zephyr_base / "scripts/dts/python-devicetree/src"))
     from devicetree import dtlib
@@ -98,17 +100,40 @@ def main():
     listener = right.label2node["left_tps43_listener"]
     assert listener.props["device"].to_node() is rs
     swipe = right.label2node["left_tps43_tab_swipe"]
-    assert cells_of(listener.props["input-processors"]) == [
-        swipe.props["phandle"].to_num()]
+    smooth = rc.get("CONFIG_ZMK_POINTING_SMOOTH_SCROLLING") == "y"
+    assert smooth == (not args.legacy_scroll)
+    assert "tps43_touch_inertia" not in right.label2node
+    for pad in (lt, rt):
+        assert pad.props["scroll-sensitivity"].to_num() == 100
+    scaler = right.label2node["zip_scroll_scaler"]
+    assert enabled(scaler, "track-remainders")
+    assert set(scaler.props["codes"].to_nums()) == {c["INPUT_REL_WHEEL"], c["INPUT_REL_HWHEEL"]}
+    multiplier, divisor = (1, 5) if smooth else (1, 80)
+    scale = [scaler.props["phandle"].to_num(), multiplier, divisor]
+    assert cells_of(listener.props["input-processors"]) == [swipe.props["phandle"].to_num(), *scale]
     assert swipe.props["hwheel-code"].to_num() == c["INPUT_REL_DIAL"]
     assert swipe.props["wheel-code"].to_num() == c["INPUT_REL_HWHEEL"]
     assert swipe.props["touch-code"].to_num() == c["INPUT_BTN_TOUCH"]
-    assert swipe.props["threshold"].to_num() == 8
+    assert swipe.props["threshold"].to_num() == 160
     assert swipe.props["axis-ratio"].to_num() == 2
     # Physical right swipe produces negative DIAL; encoded TAB with Ctrl / Ctrl+Shift.
     assert swipe.props["left-keycode"].to_num() == 0x0107002b
     assert swipe.props["right-keycode"].to_num() == 0x0307002b
     right_swipe = right.label2node["tps43_touch_swipe"]
+    assert right_swipe.props["threshold"].to_num() == 160
+    assert cells_of(right.label2node["tps43_listener"].props["input-processors"]) == [
+        right.label2node["tps43_orientation"].props["phandle"].to_num(), 7,
+        right_swipe.props["phandle"].to_num(), *scale]
+    # Model signed division with remainder in ZMK's scroll scaler.
+    for direction in (-1, 1):
+        remainder = total = 0
+        for _ in range(80):
+            delta = direction * multiplier + remainder
+            step = int(delta / divisor)
+            remainder = delta - step * divisor
+            total += step
+        assert remainder == 0 and total == direction * (16 if smooth else 1)
+    print("PASS: scroll scaling, signed small movements, no inertia")
     assert right_swipe.props["left-keycode"].to_num() == 0x000c0224
     assert right_swipe.props["right-keycode"].to_num() == 0x000c0225
     assert right_swipe.props["override-layer"].to_num() == 1
