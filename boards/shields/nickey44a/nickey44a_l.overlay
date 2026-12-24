@@ -51,7 +51,8 @@
         compatible = "zmk,input-processor-code-mapper";
         #input-processor-cells = <0>;
         type = <INPUT_EV_KEY>;
-        map = <INPUT_BTN_1 INPUT_BTN_2>;
+        /* Two-finger tap -> middle, two-finger hold -> right. */
+        map = <INPUT_BTN_1 INPUT_BTN_2>, <INPUT_BTN_3 INPUT_BTN_1>;
     };
 
     split_inputs {
@@ -100,7 +101,8 @@
         sensitivity = <100>;
         /* Keep raw deltas until the central can accumulate fractions. */
         scroll-sensitivity = <100>;
-        hold-time = <1>;
+        hold-time = <70>;
+        multi-hold-ms = <200>;
         enable-power-management;
         /* Keep physical vertical motion on WHEEL: no controller XY swap. */
         invert-x;

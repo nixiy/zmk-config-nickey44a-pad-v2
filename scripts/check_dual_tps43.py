@@ -85,7 +85,10 @@ def main():
                     assert all((v & 0x1ff) not in (19, 15) for v in prop.to_nums())
     assert enabled(lt, "press-and-hold") and not enabled(lt, "single-tap")
     assert not enabled(lt, "switch-xy")
-    assert lt.props["hold-time"].to_num() == 1
+    assert lt.props["hold-time"].to_num() == 70
+    assert lt.props["multi-hold-ms"].to_num() == 200
+    assert rt.props["three-tap-ms"].to_num() == 250
+    assert not enabled(rt, "multi-hold-ms") and not enabled(lt, "three-tap-ms")
     assert enabled(lt, "invert-scroll-x") and enabled(lt, "invert-scroll-y")
     assert not enabled(rt, "press-and-hold")
     for name in ("single-tap", "two-finger-tap", "scroll", "switch-xy", "invert-x"):
@@ -171,6 +174,8 @@ def main():
             rel, c["INPUT_REL_HWHEEL"], value, True)
     for value in (0, 1):
         assert process(key, c["INPUT_BTN_1"], value) == (key, c["INPUT_BTN_2"], value, True)
+        assert process(key, c["INPUT_BTN_3"], value) == (key, c["INPUT_BTN_1"], value, True)
+        assert process(key, c["INPUT_BTN_2"], value) == (key, c["INPUT_BTN_2"], value, True)
         assert process(key, c["INPUT_BTN_0"], value) == (key, c["INPUT_BTN_0"], value, True)
     assert process(rel, c["INPUT_REL_X"], 25, False)[3] is False
 

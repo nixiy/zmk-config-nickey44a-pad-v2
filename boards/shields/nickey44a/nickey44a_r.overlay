@@ -118,6 +118,7 @@
         rdy-gpios = <&gpio0 15 GPIO_ACTIVE_HIGH>;
 
         single-tap;
+        three-tap-ms = <250>;
         two-finger-tap;
         scroll;
         /* The listener swaps axes, so driver X controls host vertical scrolling. */
