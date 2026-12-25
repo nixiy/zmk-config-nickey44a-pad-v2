@@ -47,6 +47,8 @@ Forkの初回設定や詳しい編集手順は、[キーマップの変更方法
 
 ## 🛠️ ファームウェアのビルドと書き込み方法 (Flashing)
 
+配布版は [firmware/v1.0](firmware/v1.0/) からダウンロードできます。
+
 Keymap Editorでの変更をCommit（または `main` ブランチへPush）すると、GitHub Actions がファームウェアを自動ビルドします。完了後、Actions の最新ワークフローから `firmware` をダウンロードしてください。
 
 書き込みの詳しい手順は、[Firmwareの書き込み方法](https://nixiy.github.io/nickey-docs/guides/firmware/)を参照してください。左右のペアリングや設定リセットについては、[Nickey44A ビルドガイド](https://nixiy.github.io/nickey-docs/nickey44a/)を確認してください。
