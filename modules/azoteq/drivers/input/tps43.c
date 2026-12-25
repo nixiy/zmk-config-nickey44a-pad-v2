@@ -18,6 +18,11 @@
 
 LOG_MODULE_REGISTER(tps43, CONFIG_INPUT_LOG_LEVEL);
 
+void tps43_set_pointer_mode(const struct device *dev, bool active) {
+    struct tps43_drv_data *data = dev->data;
+    atomic_set(&data->pointer_mode, active);
+}
+
 static void report_hold(const struct device *dev, uint8_t count, bool down) {
     // BTN_1 is already used by the chip's two-finger tap.
     input_report_key(dev, count == 2 ? INPUT_BTN_3 : INPUT_BTN_2, down, true, K_FOREVER);
@@ -45,6 +50,7 @@ static void cancel_contacts(const struct device *dev) {
         report_hold(dev, data->contacts.held, false);
     }
     data->contacts = (struct contacts){0};
+    data->point = (struct drag_point){0};
     if (data->drag_active) {
         input_report_key(dev, INPUT_BTN_0, 0, true, K_FOREVER);
         data->drag_active = false;
@@ -453,9 +459,11 @@ static void tps43_work_handler(struct k_work *work) {
      *   [5..6] REL_X           (0x0012, big-endian)
      *   [7..8] REL_Y           (0x0014, big-endian)
      */
-    uint8_t touch_data[(TPS43_REG_REL_Y + 2) - TPS43_REG_GESTURE_EVENTS_0];
+    const bool pointer_mode = atomic_get(&drv_data->pointer_mode);
+    enum { base_len = TPS43_REG_ABS_X - TPS43_REG_GESTURE_EVENTS_0 };
+    uint8_t touch_data[base_len + TPS43_SLOT_BYTES];
     ret = read_sequence_registers(dev, TPS43_REG_GESTURE_EVENTS_0, touch_data,
-                                  sizeof(touch_data));
+                                  pointer_mode ? sizeof(touch_data) : base_len);
     if (ret < 0) {
         LOG_ERR("Touch data read error: %d", ret);
         cancel_contacts(dev);
@@ -475,7 +483,21 @@ static void tps43_work_handler(struct k_work *work) {
         input_report_key(dev, INPUT_BTN_TOUCH, is_touching ? 1 : 0, true, K_FOREVER);
     }
 
-    if (config->multi_hold_ms || config->three_tap_ms) {
+    if (pointer_mode) {
+        // Consume this sequence through final lift, even if the left pad releases first.
+        drv_data->contacts = (struct contacts){
+            .count = num_fingers, .blocked = true, .consumed = true,
+        };
+        if (num_fingers != drv_data->point.count && num_fingers >= 2) {
+            input_report(dev, INPUT_EV_MSC, TPS43_DRAG_COUNT, num_fingers, false, K_FOREVER);
+        }
+        track_drag(&drv_data->point, num_fingers, touch_data + base_len, &rel_x, &rel_y);
+        gestures_events[0] = gestures_events[1] = 0;
+    } else {
+        drv_data->point = (struct drag_point){0};
+    }
+
+    if (!pointer_mode && (config->multi_hold_ms || config->three_tap_ms)) {
         struct contacts *s = &drv_data->contacts;
         uint8_t previous = s->count;
         uint8_t held = s->held;
@@ -550,7 +572,7 @@ static void tps43_work_handler(struct k_work *work) {
     }
 
     if (rel_x != 0 || rel_y != 0) {
-        if (num_fingers == 3) {
+        if (!pointer_mode && num_fingers == 3) {
             LOG_INF("Three-finger movement - checking for swipe");
             tps43_handle_swipe(dev, num_fingers, rel_x, rel_y);
         } else if (is_scroll_active) {

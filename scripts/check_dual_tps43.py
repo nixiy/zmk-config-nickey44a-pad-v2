@@ -112,11 +112,15 @@ def main():
     assert set(scaler.props["codes"].to_nums()) == {c["INPUT_REL_WHEEL"], c["INPUT_REL_HWHEEL"]}
     multiplier, divisor = (1, 5) if smooth else (1, 80)
     scale = [scaler.props["phandle"].to_num(), multiplier, divisor]
-    assert cells_of(listener.props["input-processors"]) == scale
+    drag = right.label2node["drag_modifiers"]
+    assert drag.props["buttons"].to_node() is rs
+    assert drag.props["pointer"].to_node() is rt
+    drag_id = drag.props["phandle"].to_num()
+    assert cells_of(listener.props["input-processors"]) == [drag_id, *scale]
     right_swipe = right.label2node["tps43_touch_swipe"]
     assert right_swipe.props["threshold"].to_num() == 160
     assert cells_of(right.label2node["tps43_listener"].props["input-processors"]) == [
-        right.label2node["tps43_orientation"].props["phandle"].to_num(), 7,
+        drag_id, right.label2node["tps43_orientation"].props["phandle"].to_num(), 7,
         right_swipe.props["phandle"].to_num(), *scale]
     # Model signed division with remainder in ZMK's scroll scaler.
     for direction in (-1, 1):
@@ -179,7 +183,7 @@ def main():
         assert process(key, c["INPUT_BTN_0"], value) == (key, c["INPUT_BTN_0"], value, True)
     assert process(rel, c["INPUT_REL_X"], 25, False)[3] is False
 
-    # Model the shared HID reference count: left hold + right tap + movement.
+    # Confirm that the shared HID counts independent mouse button owners.
     count = 0
     for value, expected in ((1, 1), (1, 2), (0, 1)):
         assert process(key, c["INPUT_BTN_0"], value)[2] == value
@@ -192,7 +196,7 @@ def main():
     assert count == 0
     print("PASS: built pins, gestures, split routing, roles, battery/sleep/Studio config")
     print("PASS: processor order, signed motion blocking, swipe/scroll separation, tab keys, sync")
-    print("PASS: event model preserves left hold through movement and a right tap")
+    print("PASS: drag processor routing and shared HID reference count model")
     print("Hardware/BLE/Deep Sleep acceptance tests remain manual.")
 
 

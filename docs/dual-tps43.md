@@ -77,11 +77,11 @@ HID の分解能倍率が 16 のとき 80 カウントでホイール 1 ノッ�
 
 ```text
 左TPS43 → 左input-splitの標準processors → BLE split (reg=0)
-        → 右input-split proxy (reg=0) → 左専用input-listener → scroll scaler → 共通HID
-右TPS43 → 右input-listener → Snipe（Layer 1）→ orientation → swipe → scroll scaler → 共通HID
+        → 右input-split proxy (reg=0) → 左専用input-listener → drag_modifiers → scroll scaler → 共通HID
+右TPS43 → 右input-listener → Snipe（Layer 1）→ drag_modifiers → orientation → swipe → scroll scaler → 共通HID
 ```
 
-左のprocessor順序は次の通り。1〜4はBLE転送前、5は右central側で行う。
+左のprocessor順序は次の通り。1〜4はBLE転送前、5〜6は右central側で行う。
 
 | 順序 | Processor | 結果 |
 |---|---|---|
@@ -89,7 +89,8 @@ HID の分解能倍率が 16 のとき 80 カウントでホイール 1 ノッ�
 | 2 | `left_swipe_axis_mapper` | 元のREL_HWHEELをHID出力対象外のREL_DIALに変換し、上下操作による水平スクロールと分離 |
 | 3 | `left_wheel_to_hwheel` | REL_WHEELをREL_HWHEELへ変換、値と符号は保持 |
 | 4 | `left_middle_click_mapper` | 2本指タップはBTN_1→BTN_2、2本指保持はBTN_3→BTN_1、3本指保持はBTN_2のまま |
-| 5 | `zip_scroll_scaler` | 水平スクロール量を端数保持で縮小 |
+| 5 | `drag_modifiers` | 左のボタン保持を右TPS43のカーソル操作と連動させる |
+| 6 | `zip_scroll_scaler` | 水平スクロール量を端数保持で縮小 |
 
 左TPS43の`invert-scroll-y`でWHEELの符号を反転してからHWHEELへ変換する。
 上下スワイプによる水平スクロール方向は、初期のデュアルTPS43設定と逆になる。
@@ -119,7 +120,22 @@ invert-xは維持する。左に追加のorientation processorはない。
 通常レイヤーのスワイプ、タップ、orientation、
 Layer 1 Snipe、感度、電源管理、RST/RDYは維持。
 固定ZMKのHIDはボタン押下をカウントするため、右の移動イベントは左の
-BTN_0保持を解除しない。左保持中の右タップも、タップ終了後に左の押下が残る。
+BTN_0保持を解除しない。
+
+### ドラッグ中の修飾キー
+
+右centralの [drag_modifiers](../modules/azoteq/drivers/input/input_processor_drag.c) を左右のリスナーで共有する。
+左が接触中にボタンを押すと右TPS43をカーソル操作に切り替え、右のタップ・スクロール・スワイプを抑止する。
+右1本指は相対移動量を使う。複数指ではスクロール判定によって相対移動が片軸になるため、
+[IQS5xx-B000の仕様書](https://www.azoteq.com/images/stories/pdf/iqs5xx-b000_trackpad_datasheet.pdf)の
+5.2節と8.1節に従い、同じ指の絶対座標の差分を使う。指の本数や追跡対象が変わったフレームは移動させない。
+
+右の接触数が2本で左Shift、3本で左Ctrlに切り替わる。右手を置き直しても最大の本数を維持する。
+左のボタンを離すと、マウスの解放を送信してから修飾キーを解放する。
+左3本指保持では中ボタンの送信を右の移動開始まで保留し、ShiftまたはCtrl → 中ボタン → 移動の順に送信する。
+右1本指の着地時は各軸の累積変位が6カウント未満の間、移動を抑える。
+移動せずに左を離した場合は中クリックを送り、切断時には未送信の押下を破棄する。
+左・右ボタンは従来どおり先に押下する。ボタン押下時に操作が決まるアプリでは後から修飾キーを変えても反映されない場合がある。
 
 ## 自動確認
 
@@ -164,7 +180,8 @@ Layer 1の右手タブ移動追加後も、右FWのビルドと自動確認はPA
 
 - 左手で保持したまま右手でドラッグでき、左手の指を離すとドロップできる。
   左手の指を少し動かしても座標に影響せず、右手を止めても保持が継続する。
-- 左手で保持中に右手でタップしても、左手の指を離すまで保持が残る。
+- 左の各ボタン保持中に右2本でShift、3本でCtrlが入り、右を置き直しても継続する。
+  左を離すと修飾キーが解除され、次の右タッチで通常の操作に戻る。
 - 左手の左右スワイプでタブが切り替わらず、上下操作で水平スクロールできる。
 - Layer 1では右手の右スワイプで右のタブ、左スワイプで左のタブへ移動する。
   通常レイヤーに戻すと進む／戻るへ戻り、Layer 1のSnipeと縦スクロールも動作する。
@@ -177,5 +194,5 @@ BTN_0・BTN_1・BTN_2のDOWN/UPに対応することを確認する。左の2本
 BTN_2となり、上下操作では水平wheelが出る。左由来の非ゼロX/Yがないことも確認する。
 
 Deep Sleepでは起動時の既存RST処理を利用する。新たなsleep hookはない。
-保持中のBLE切断・peripheral再起動でUPが届かなかった場合の状態復旧は、
-この設定では追加していない。接続断を伴うケースは通常ドラッグと分けて確認する。
+左とのBLE切断を右で検出すると、入力キュー経由でドラッグを終了する。
+実機では保持中の左の再起動後にボタンと修飾キーが残らないことも確認する。

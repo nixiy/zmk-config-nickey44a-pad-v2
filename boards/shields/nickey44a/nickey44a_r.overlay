@@ -53,10 +53,17 @@
         };
     };
 
+    drag_modifiers: drag_modifiers {
+        compatible = "nickey,drag-modifiers";
+        #input-processor-cells = <0>;
+        buttons = <&left_tps43_split>;
+        pointer = <&tps43>;
+    };
+
     left_tps43_listener: left_tps43_listener {
         compatible = "zmk,input-listener";
         device = <&left_tps43_split>;
-        input-processors = <&zip_scroll_scaler 1 NICKEY_SCROLL_DIVISOR>;
+        input-processors = <&drag_modifiers>, <&zip_scroll_scaler 1 NICKEY_SCROLL_DIVISOR>;
     };
 
     tps43_orientation: tps43_orientation {
@@ -87,7 +94,8 @@
         compatible = "zmk,input-listener";
         device = <&tps43>;
         /* Correct the measured controller output: left -> down, down -> left. */
-        input-processors = <&tps43_orientation (INPUT_TRANSFORM_XY_SWAP |
+        input-processors = <&drag_modifiers>,
+                           <&tps43_orientation (INPUT_TRANSFORM_XY_SWAP |
                                              INPUT_TRANSFORM_X_INVERT |
                                              INPUT_TRANSFORM_Y_INVERT)>,
                            <&tps43_touch_swipe>,

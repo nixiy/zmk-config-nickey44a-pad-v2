@@ -198,6 +198,13 @@ extern "C" {
 #define TPS43_REG_END_COMM_WINDOW   0xEEEE
 
 #include "contacts.h"
+#include "drag_motion.h"
+#include <zephyr/sys/atomic.h>
+
+// Private INPUT_EV_MSC codes, consumed by the central drag processor.
+#define TPS43_DRAG_COUNT 0x40
+#define TPS43_DRAG_CANCEL 0x41
+void tps43_set_pointer_mode(const struct device *dev, bool active);
 
 struct tps43_config {
     uint32_t multi_hold_ms, three_tap_ms;
@@ -270,6 +277,8 @@ struct tps43_drv_data {
     struct k_work work;
     struct k_work_delayable hold_work;
     struct contacts contacts;
+    atomic_t pointer_mode;
+    struct drag_point point;
 
     bool device_ready;
     bool initialized;

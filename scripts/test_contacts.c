@@ -1,7 +1,35 @@
 #include <assert.h>
 #include "../modules/azoteq/drivers/input/contacts.h"
 
+#include "../modules/azoteq/drivers/input/drag_motion.h"
+
+static void test_motion(void) {
+    struct drag_point point = {0};
+    uint8_t slots[TPS43_SLOT_BYTES] = {0};
+    int16_t x = 7, y = -3;
+    track_drag(&point, 1, slots, &x, &y);
+    assert(x == 7 && y == -3);
+    for (int n = 2; n <= 3; ++n) {
+        slots[1] = 50;
+        slots[3] = 50;
+        slots[5] = 1;
+        track_drag(&point, n, slots, &x, &y);
+        assert(!x && !y);
+        slots[1] += 8;
+        slots[3] -= 6;
+        track_drag(&point, n, slots, &x, &y);
+        assert(x == 8 && y == -6);
+        slots[5] = 0;
+        slots[12] = 1;
+        track_drag(&point, n, slots, &x, &y);
+        assert(!x && !y);
+    }
+    track_drag(&point, 0, slots, &x, &y);
+    assert(!x && !y);
+}
+
 int main(void) {
+    test_motion();
     struct contacts s = {0};
     for (int n = 2; n <= 3; ++n) {
         contact_frame(&s, 0, 1, 0, 0, false, 0);
