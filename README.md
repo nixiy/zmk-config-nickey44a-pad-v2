@@ -20,7 +20,7 @@ BOOTHでは、キット版と完成品を取り扱っています。
 - [Nickey44A-PAD キット版](https://potamega.booth.pm/items/8984294)
 - [Nickey44A-PAD 完成品](https://potamega.booth.pm/items/9020366)
 
-セットアップ、ファームウェアの書き込み、Bluetoothペアリングなどの詳しい手順は、[Nickey44A ビルドガイド](https://nixiy.github.io/nickey-docs/nickey44a/)を参照してください。
+セットアップ、ファームウェアの書き込み、Bluetoothペアリングなどの詳しい手順は、[Nickey44A-PAD ビルドガイド（専用基板版・44キー）](https://nixiy.github.io/nickey-docs/nickey44a-pad-v2/)を参照してください。
 
 ---
 
@@ -51,7 +51,7 @@ Forkの初回設定や詳しい編集手順は、[キーマップの変更方法
 
 Keymap Editorでの変更をCommit（または `main` ブランチへPush）すると、GitHub Actions がファームウェアを自動ビルドします。完了後、Actions の最新ワークフローから `firmware` をダウンロードしてください。
 
-書き込みの詳しい手順は、[Firmwareの書き込み方法](https://nixiy.github.io/nickey-docs/guides/firmware/)を参照してください。左右のペアリングや設定リセットについては、[Nickey44A ビルドガイド](https://nixiy.github.io/nickey-docs/nickey44a/)を確認してください。
+書き込みの詳しい手順は、[Firmwareの書き込み方法](https://nixiy.github.io/nickey-docs/guides/firmware/)を参照してください。左右のペアリングや設定リセットについては、[Nickey44A-PAD ビルドガイド（専用基板版・44キー）](https://nixiy.github.io/nickey-docs/nickey44a-pad-v2/)を確認してください。
 
 ---
 
