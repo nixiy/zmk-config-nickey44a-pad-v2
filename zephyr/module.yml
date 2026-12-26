@@ -1,6 +1,5 @@
 build:
-  cmake: modules/azoteq/drivers/input
-  kconfig: modules/azoteq/drivers/input/Kconfig
+  cmake: .
   settings:
-    dts_root: modules/azoteq
+    dts_root: .
     board_root: .
