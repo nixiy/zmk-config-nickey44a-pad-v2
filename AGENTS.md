@@ -6,7 +6,7 @@
 
 - 普段の構成は `main` の左右 TPS43。J10 に接続する [4方向スイッチ](https://github.com/sekigon-gonnoc/4-direction-switch-module) と [高分解能ダイヤル](https://github.com/sekigon-gonnoc/hires-dial-module) の実験は `enable-other-module` に分けた。右の4方向と押し込みは Page Up／Down、戻る／進む、中クリック。左は Radial Controller の検証用。モジュールの押し込みと親指最内側のキーを区別する。
 - 左右のピン、センサー設定、処理順、レイヤー別の割り当ては [シールド](boards/shields/nickey44a/) の `nickey44a_l.overlay` と `nickey44a_r.overlay`。機能の有効化とデバイス名は [config](config/) の左右の `.conf`。右が central（USB・Studio）、左が peripheral。
-- TPS43 の指の本数、座標、タップと保持の排他は [同梱ドライバー](modules/azoteq/README.md) の `drivers/input/tps43.c`、`contacts.h`、`drag_motion.h`。両パッドを連携させる `input_processor_drag.c` もここにある。ベースは [geeksville/zmk_driver_azoteq 66d5102](https://github.com/geeksville/zmk_driver_azoteq/tree/66d510249d139569a4060c35bd78c6a2159f83ed)。ライセンスを保持し、west から同じドライバーを二重登録しない。
+- TPS43 の指の本数、座標、タップと保持の排他は [zmk_driver_azoteq](https://github.com/nixiy/zmk_driver_azoteq/tree/540d4ff91420db9fe36a28ecbb033b9f71024bda) の `drivers/input/tps43.c`、`contacts.h`、`drag_motion.h`。両パッドの連携・修飾キー・BLE切断時の処理はこのFWの [src/input_processor_drag.c](src/input_processor_drag.c) で公開ヘッダー `<azoteq/tps43.h>` を使用する。ベースは [geeksville/zmk_driver_azoteq 66d5102](https://github.com/geeksville/zmk_driver_azoteq/tree/66d510249d139569a4060c35bd78c6a2159f83ed)。ライセンスを保持し、west から同じドライバーを二重登録しない。
 - 入力イベントだけで完結する汎用スワイプと任意の慣性は [zmk-input-processor-nickey](https://github.com/nixiy/zmk-input-processor-nickey) で管理する。依存先は [config/west.yml](config/west.yml) の SHA が基準。共通モジュールを変更したら、ローカルで組み合わせを検証し、公開が承認された変更がリモートから取得可能になった後に v2 の SHA を更新する。ローカルの未公開コミットは Actions から取得できない。
 
 ## 配線と配列
@@ -27,12 +27,13 @@
 
 ## ローカル検証と配布
 
-[build.yaml](build.yaml) と [ビルドワークフロー](.github/workflows/build.yml) が配布構成の基準。以下は依存関係を取得済みの Windows 環境で、v2 ルートから兄弟リポジトリの作業ツリーを試す例。実行前に ZMK と processor の HEAD を west.yml と比較し、別のコピーが west に登録済みなら重複を避ける。
+[build.yaml](build.yaml) と [ビルドワークフロー](.github/workflows/build.yml) が配布構成の基準。以下は依存関係を取得済みの Windows 環境で、v2 ルートから兄弟リポジトリの作業ツリーを試す例。実行前に ZMK・ドライバー・processor の HEAD を west.yml と比較し、別のコピーが west に登録済みなら重複を避ける。
 
 ```powershell
 $root = "$HOME/zmk-workspace-nickey" -replace '\\','/'
 $repo = (Get-Location).Path -replace '\\','/'
 $mod = (Resolve-Path ../zmk-input-processor-nickey).Path -replace '\\','/'
+$driver = (Resolve-Path ../zmk_driver_azoteq).Path -replace '\\','/'
 $env:Path = "$root/.venv/Scripts;$env:Path"
 $env:ZEPHYR_BASE = "$root/workspace/zephyr"
 $env:ZEPHYR_SDK_INSTALL_DIR = "$root/zephyr-sdk-0.16.3"
@@ -46,7 +47,7 @@ try {
         }
         west build -s zmk/app -d "${out}_$side" -b seeeduino_xiao_ble -- `
             "-DSHIELD=nickey44a_$side rgbled_adapter" "-DZMK_CONFIG=$repo/config" `
-            "-DZMK_EXTRA_MODULES=$repo;$mod" @extra
+            "-DZMK_EXTRA_MODULES=$repo;$driver;$mod" @extra
         if ($LASTEXITCODE) { throw "Build failed ($side)" }
     }
 } finally {
@@ -56,5 +57,5 @@ try {
     --zephyr-base $env:ZEPHYR_BASE --left-build "${out}_l" --right-build "${out}_r"
 ```
 
-- 構成を変えたら別のビルド先を使う。生成物は各ビルド先の `zephyr/zmk.uf2`。上のスクリプトは生成 DTS・設定とイベントモデルを検査する。ホストの C コンパイラーで `scripts/test_contacts.c` もビルドして実行すると、指の増減と座標差分を検査できる。HID の送信順、BLE、スリープ復帰、操作感は実機確認と区別して報告する。
+- 構成を変えたら別のビルド先を使う。生成物は各ビルド先の `zephyr/zmk.uf2`。上のスクリプトは生成 DTS・設定とイベントモデルを検査する。ホストの C コンパイラーで ドライバー側の `tests/test_contacts.c` もビルドして実行すると、指の増減と座標差分を検査できる。HID の送信順、BLE、スリープ復帰、操作感は実機確認と区別して報告する。
 - [配布版](firmware/README.md) は現在 `firmware/v1.0/` の `nickey44a_l.uf2`、`nickey44a_r.uf2`、`settings_reset.uf2`。試作は配布版と区別する。配布更新時は書き込み確認した成果物とコピー先のハッシュを照合し、リンクも確認する。通常更新で設定リセットは不要。

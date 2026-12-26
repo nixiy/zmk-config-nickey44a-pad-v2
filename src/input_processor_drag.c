@@ -7,7 +7,10 @@
 #include <zmk/endpoints.h>
 #include <zephyr/bluetooth/conn.h>
 #include <zephyr/dt-bindings/input/input-event-codes.h>
-#include "tps43.h"
+#include <azoteq/tps43.h>
+
+// Internal cancellation event on the split proxy.
+#define TPS43_DRAG_CANCEL 0x41
 
 #define RIGHT_PAD DEVICE_DT_GET(DT_INST_PHANDLE(0, pointer))
 #define LEFT_PAD DEVICE_DT_GET(DT_INST_PHANDLE(0, buttons))

@@ -24,7 +24,7 @@ I2C アドレスは両側とも 0x74。D14 は nfct-pins-as-gpios で GPIO と�
 各MCUに独立したI2Cバスがあるため、アドレスは同じでよい。
 ピン配置は[`nickey44a_l.overlay`](../boards/shields/nickey44a/nickey44a_l.overlay)と
 [`nickey44a_r.overlay`](../boards/shields/nickey44a/nickey44a_r.overlay)の定義に合わせている。
-westのrevision、ZMK本体、Azoteqドライバーは変更しない。
+依存先のコミットは [config/west.yml](../config/west.yml) で固定する。
 
 ## v2 右側の動作確認
 
@@ -49,8 +49,8 @@ CONFIG_ZMK_STUDIO=y を外し、次の CMake 引数を追加する。
 ## 入力処理の変更先
 
 - [zmk-input-processor-nickey](https://github.com/nixiy/zmk-input-processor-nickey) にスワイプ判定、任意の慣性処理、各 Devicetree バインディングをまとめている。v2 ではスワイプだけを有効にする。
-- 左右の overlay で配線、座標の向き、スワイプの閾値とキー割り当て、ZMK 標準のスクロール倍率を指定する。センサーの読み取りは `zmk_driver_azoteq` が担当する。
-- モジュール更新時は `config/west.yml` の `revision` を更新し、ローカルではそのマニフェストを使うワークスペースで `west update zmk-input-processor-nickey` を実行して再ビルドする。以前の同梱版と重複して登録しない。
+- 左右の overlay で配線、座標の向き、スワイプの閾値とキー割り当て、ZMK 標準のスクロール倍率を指定する。センサーの読み取りは [zmk_driver_azoteq](https://github.com/nixiy/zmk_driver_azoteq/tree/540d4ff91420db9fe36a28ecbb033b9f71024bda) が担当する。
+- モジュール更新時は `config/west.yml` の `revision` を更新し、ローカルではそのマニフェストを使うワークスペースで `west update zmk_driver_azoteq zmk-input-processor-nickey` を実行して再ビルドする。以前の同梱版と重複して登録しない。
 
 ## スクロールの調整
 
@@ -102,8 +102,8 @@ two-finger-tap、scrollを有効にする。複数の指を置くときの誤入
 保持の前にスクロールを開始した場合や移動量の合計が16以上の場合は保持しない。
 右の3本指タップは最初の接触から全指を離すまで250ms以内とし、移動量が16以上、スクロール開始、4本以上の接触で無効になる。
 
-センサーの指の本数とハードウェアジェスチャーを同じフレームで扱うため、
-`modules/azoteq`にTPS43ドライバーを同梱する。左の`multi-hold-ms`、
+外部ドライバーが指の本数とハードウェアジェスチャーを同じフレームで処理する。
+左の`multi-hold-ms`、
 右の`three-tap-ms`は各overlayで変更できる。左のボタン変換は分割転送前に行う。
 
 標準scalerはイベントを破棄せず値を0にするため、X/YのBLE通知件数は
@@ -123,7 +123,7 @@ BTN_0保持を解除しない。
 
 ### ドラッグ中の修飾キー
 
-右centralの [drag_modifiers](../modules/azoteq/drivers/input/input_processor_drag.c) を左右のリスナーで共有する。
+右centralの [drag_modifiers](../src/input_processor_drag.c) を左右のリスナーで共有する。
 左が接触中にボタンを押すと右TPS43をカーソル操作に切り替え、右のタップ・スクロール・スワイプを抑止する。
 右1本指は相対移動量を使う。複数指ではスクロール判定によって相対移動が片軸になるため、
 [IQS5xx-B000の仕様書](https://www.azoteq.com/images/stories/pdf/iqs5xx-b000_trackpad_datasheet.pdf)の
@@ -138,7 +138,9 @@ BTN_0保持を解除しない。
 
 ## 自動確認
 
-左右のFWを通常のbuild.yaml設定でビルドしてから実行する。
+ドライバーの作業ツリーでは `cc tests/test_contacts.c -o test_contacts` でホスト用のテストをコンパイルし、生成した実行ファイルで接触と座標の判定を検証できる。
+
+以下はFW側の検査。左右のFWを通常のbuild.yaml設定でビルドしてから実行する。
 Zephyr付属のpython-devicetreeを使い、生成されたDevicetreeと.configを検証する。
 
 ```powershell
@@ -157,6 +159,24 @@ split reg/device/listener経路、central/peripheral、バッテリー・sleep�
 
 この検証は実際のC処理・BLE通信・TPS43のgesture判定・HIDタイミングを
 実行するものではない。実機動作の合格を意味しない。
+
+### ドライバー外部化の検証
+
+移植元は v2 の `01023a2`、ドライバーのベースは [geeksville の 66d5102](https://github.com/geeksville/zmk_driver_azoteq/commit/66d510249d139569a4060c35bd78c6a2159f83ed)。
+[移植差分](https://github.com/nixiy/zmk_driver_azoteq/compare/66d510249d139569a4060c35bd78c6a2159f83ed...540d4ff91420db9fe36a28ecbb033b9f71024bda) のコミットを west で新規取得し、既存の ZMK `3931fac` 環境に外部モジュールとして渡した。
+生成された `zephyr_modules.txt` と `build.ninja` で読み込み元を確認した。
+
+| 対象 | ローカル検証結果 |
+|---|---|
+| 接触・座標テスト | 移植前の `scripts/test_contacts.c` と移植先の `tests/test_contacts.c` をそれぞれホストで実行し合格 |
+| 現行構成 | 右（Studio有効）・左のUF2生成と `scripts/check_dual_tps43.py` に合格。Nickey固有のドラッグ処理は右だけに組み込まれた |
+| 追加プロパティのない旧構成 | `92fc65b` のシールド・設定と今回のドライバーで左右UF2生成、当時の検査スクリプトに合格 |
+| 移植前の現行構成との比較 | 左右それぞれ生成 `zephyr.dts` が一致。`.config` の有効な設定値の差はモジュール識別子のみ |
+
+移植後の実機では、TPS43のタップ・保持とスクロール、PlasticityのShift＋中ドラッグ、BLE再接続、スリープ復帰を未検証。
+配布済みの `firmware/v1.0` は更新していない。
+
+### 過去の検証
 
 2026-10-06の確認結果：左右TPS43ドライバーとinput-splitを含むFWビルド成功。
 左の標準scaler/code mapperもコンパイル成功。上記自動確認はすべてPASS。

@@ -14,6 +14,9 @@ manifest:
     - name: zmk-rgbled-widget
       remote: caksoylar
       revision: 8756cb7b8114069fa3c25c6f6c990f24988fceff # v0.3
+    - name: zmk_driver_azoteq
+      url: https://github.com/nixiy/zmk_driver_azoteq
+      revision: 540d4ff91420db9fe36a28ecbb033b9f71024bda
     - name: zmk-input-processor-nickey
       url: https://github.com/nixiy/zmk-input-processor-nickey
       revision: 30ad7b260fe760964577a9d8201963f3dc102316
